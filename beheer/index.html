@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Lumen beheer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rustig kantoorregister, zakelijk en zeker
+   IDEA: een gelinieerd klantenregister op een planbord
+   PICTURE: de grote, strak gelinieerde licentietabel zelf
+   COLOUR and TYPE: steen, zwart, baksteenrood accent, witte panelen; Schibsted Grotesk
+   LAYOUT: titel + status bovenaan, toevoegen-strook, dan de tabel; op mobiel gestapeld */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#f1ede7);--muted:light-dark(#5f5a53,#a8a097);--rule:light-dark(#d4cfc7,#3a3530);--brick:#c8371e;--ok:light-dark(#1e6b3a,#6fd39a);--warn:light-dark(#8a5a00,#f2c46d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:20px;margin:0 0 12px;font-weight:700}
+p{margin:0 0 10px}.muted{color:var(--muted)}.small{font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus,select:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--brick) 55%,transparent);outline-offset:1px}
+button{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+button.main{background:var(--brick);border-color:var(--brick);color:#fff}
+button.link{border:0;background:none;padding:0 6px;min-height:36px;color:var(--brick)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.switch{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:2px solid var(--rule)}
+.switch.on{border-color:var(--brick);background:color-mix(in srgb,var(--brick) 8%,transparent)}
+.switch input{width:22px;height:22px;min-height:0;accent-color:var(--brick)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:middle}
+th{font-size:13px;color:var(--muted);font-weight:500;background:color-mix(in srgb,var(--rule) 30%,transparent)}
+tr:last-child td{border-bottom:0}
+td.code{font-weight:700;white-space:nowrap;letter-spacing:.5px}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap}
+.tag.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.tag.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.tag.off{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
+.note{border-left:4px solid var(--brick);padding:10px 14px;background:var(--panel);border-radius:0 10px 10px 0}
+#msg{min-height:24px;font-weight:500}
+.hide{display:none}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;color:var(--muted);font-size:13px;white-space:normal}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+
+<div class="band">
+  <h1>Lumen beheer</h1>
+  <p class="muted">Activeer kastjes, verleng licenties en zet de activering aan of uit. Opslaan is binnen ongeveer 5 minuten actief op de kastjes.</p>
+  <p id="msg" role="status"></p>
+</div>
+
+<!-- Inloggen -->
+<div class="band hide" id="login">
+  <div class="panel">
+    <h2>Inloggen met je GitHub-sleutel</h2>
+    <p class="small muted">Maak één keer een sleutel: GitHub › Settings › Developer settings › Fine-grained tokens › Generate new token. Repository: alleen <b>Test</b>. Rechten: <b>Contents: Read and write</b> (en eventueel <b>Actions: Read</b> om de status te zien). De sleutel blijft alleen in deze browser.</p>
+    <div class="row">
+      <div style="flex:2 1 280px"><label for="tok">GitHub-sleutel</label><input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></div>
+      <div style="flex:1 1 160px"><label for="own">GitHub-gebruiker</label><input id="own" value="blackjy-1993" autocomplete="off" spellcheck="false"></div>
+      <button class="main" id="go">Inloggen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Beheer -->
+<div class="hide" id="app">
+  <div class="band" style="padding-top:0">
+    <div class="grid">
+      <div class="panel">
+        <h2>Activering</h2>
+        <label class="switch" id="sw"><input type="checkbox" id="enforce"><span><b id="swt">Uit</b><br><span class="small muted" id="swd"></span></span></label>
+      </div>
+      <div class="panel">
+        <h2>Instellingen</h2>
+        <label for="trial">Nieuwe kastjes mogen eerst proberen (uren, 0 = niet)</label>
+        <input id="trial" type="number" min="0" max="720" step="1">
+        <label for="contact" style="margin-top:10px">Contact op het activeerscherm (WhatsApp-nummer, bv. +31612345678)</label>
+        <input id="contact" autocomplete="off" placeholder="+316…">
+      </div>
+      <div class="panel">
+        <h2>Overzicht</h2>
+        <p id="stats" class="muted"></p>
+        <p id="run" class="small muted"></p>
+        <div class="row"><button id="reload">Vernieuwen</button><button id="logout">Uitloggen</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="band" style="padding-top:0">
+    <div class="panel">
+      <h2>Kastje activeren</h2>
+      <div class="row">
+        <div style="flex:1 1 200px"><label for="ncode">Apparaatnummer</label><input id="ncode" placeholder="LMN-7K3Q-92XA" autocomplete="off" spellcheck="false"></div>
+        <div style="flex:1 1 200px"><label for="nname">Naam (alleen voor jou)</label><input id="nname" placeholder="Jan – woonkamer" autocomplete="off"></div>
+        <div style="flex:1 1 170px"><label for="nplan">Soort</label>
+          <select id="nplan"><option value="trial">Proef (7 dagen)</option><option value="year" selected>1 jaar</option><option value="unlimited">Onbeperkt</option></select></div>
+        <button class="main" id="add">Activeren</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="band" style="padding-top:0">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0">Licenties</h2>
+      <div style="flex:0 1 280px"><label for="q" class="hide">Zoeken</label><input id="q" placeholder="Zoeken op naam of nummer" autocomplete="off"></div>
+    </div>
+    <table class="stack"><thead><tr><th>Apparaatnummer</th><th>Naam</th><th>Soort</th><th>Geldig t/m</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="small muted" style="margin-top:12px">Wijzigingen gaan pas naar de kastjes na <b>Opslaan</b>.</p>
+    <div class="row"><button class="main" id="save" disabled>Opslaan</button><button id="undo" disabled>Wijzigingen ongedaan maken</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const REPO = 'Test', PATH = 'licenses/licenses.json';
+const PLAN = {trial:'Proef', year:'1 jaar', unlimited:'Onbeperkt'};
+let tok = '', owner = '', data = null, sha = '', saved = '';
+
+const store = {
+  get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+  set(k,v){ try { v ? localStorage.setItem(k,v) : localStorage.removeItem(k); } catch {} }
+};
+function msg(t, bad){ $('msg').textContent = t; $('msg').style.color = bad ? 'var(--brick)' : 'var(--ok)'; }
+const norm = c => String(c).toUpperCase().replace(/[^A-Z0-9]/g, '');
+const pretty = c => { const n = norm(c); return n.length === 11 && n.startsWith('LMN') ? `LMN-${n.slice(3,7)}-${n.slice(7)}` : String(c).trim().toUpperCase(); };
+const iso = d => d.toISOString().slice(0,10);
+const addDays = n => { const d = new Date(); d.setDate(d.getDate()+n); return iso(d); };
+const addYear = (from) => { let d = from ? new Date(from) : new Date(); if (isNaN(d) || d < new Date()) d = new Date(); d.setFullYear(d.getFullYear()+1); return iso(d); };
+const nlDate = s => { const [y,m,d] = s.split('-'); return `${+d}-${+m}-${y}`; };
+const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')), c => c.charCodeAt(0)));
+
+async function gh(path, opts = {}) {
+  const r = await fetch('https://api.github.com' + path, {...opts, headers: {
+    'Accept':'application/vnd.github+json','Authorization':'Bearer ' + tok,'X-GitHub-Api-Version':'2022-11-28', ...(opts.headers||{})}});
+  if (!r.ok) { const e = new Error('GitHub ' + r.status); e.status = r.status; throw e; }
+  return r.status === 204 ? null : r.json();
+}
+
+async function load() {
+  msg('Laden…');
+  try {
+    const f = await gh(`/repos/${encodeURIComponent(owner)}/${REPO}/contents/${PATH}`);
+    sha = f.sha; data = JSON.parse(unb64(f.content));
+    data.licenses = Array.isArray(data.licenses) ? data.licenses : [];
+    saved = JSON.stringify(data);
+    $('login').classList.add('hide'); $('app').classList.remove('hide');
+    render(); msg(''); status();
+  } catch (e) {
+    $('app').classList.add('hide'); $('login').classList.remove('hide');
+    msg(e.status === 401 ? 'Deze sleutel werkt niet (meer). Maak een nieuwe.' : e.status === 404 ? 'Lijst niet gevonden: klopt de gebruikersnaam en heeft de sleutel toegang tot de repository Test?' : 'Laden lukte niet. Probeer het opnieuw.', true);
+  }
+}
+
+function state(l) {
+  if (l.active === false) return ['Uitgezet','off'];
+  if (l.plan === 'unlimited') return ['Actief','ok'];
+  const left = (new Date(l.until + 'T23:59:59') - new Date()) / 864e5;
+  if (left < 0) return ['Verlopen','off'];
+  if (left < 30) return [`Nog ${Math.ceil(left)} dagen`,'warn'];
+  return ['Actief','ok'];
+}
+
+function render() {
+  const on = !!data.enforce;
+  $('enforce').checked = on; $('sw').classList.toggle('on', on);
+  $('swt').textContent = on ? 'Aan — alleen geactiveerde kastjes werken' : 'Uit — iedereen kan Lumen gebruiken';
+  $('swd').textContent = on ? 'Kastjes zonder licentie zien het activeerscherm.' : 'Zet pas aan als alle huidige gebruikers een licentie hebben.';
+  $('trial').value = data.trialHours ?? 0;
+  $('contact').value = data.contact ?? '';
+  const q = norm($('q').value) || $('q').value.trim().toLowerCase();
+  const list = data.licenses.map((l,i) => ({l,i})).filter(({l}) => !q || norm(l.code).includes(norm($('q').value)) || (l.name||'').toLowerCase().includes($('q').value.trim().toLowerCase()));
+  $('rows').innerHTML = list.length ? list.map(({l,i}) => {
+    const [st, cls] = state(l);
+    return `<tr><td class="code" data-l="Nummer">${esc(pretty(l.code))}</td><td data-l="Naam">${esc(l.name)}</td><td data-l="Soort">${esc(PLAN[l.plan]||l.plan)}</td>
+      <td data-l="Geldig t/m">${l.plan === 'unlimited' ? 'Altijd' : esc(nlDate(l.until))}</td><td data-l="Status"><span class="tag ${cls}">${esc(st)}</span></td>
+      <td data-l=""><button class="link" data-a="year" data-i="${i}">+1 jaar</button><button class="link" data-a="unl" data-i="${i}">Onbeperkt</button>
+      <button class="link" data-a="tog" data-i="${i}">${l.active === false ? 'Aanzetten' : 'Uitzetten'}</button><button class="link" data-a="del" data-i="${i}">Verwijderen</button></td></tr>`;
+  }).join('') : `<tr><td colspan="6" class="muted">${data.licenses.length ? 'Niets gevonden.' : 'Nog geen kastjes. Voeg hierboven het eerste toe.'}</td></tr>`;
+  const n = data.licenses.length, act = data.licenses.filter(l => state(l)[1] !== 'off').length;
+  $('stats').textContent = `${n} kastje${n===1?'':'s'} · ${act} actief`;
+  const dirty = JSON.stringify(data) !== saved;
+  $('save').disabled = !dirty; $('undo').disabled = !dirty;
+  if (dirty) msg('Niet opgeslagen wijzigingen.', true);
+}
+
+async function status() {
+  try {
+    const r = await gh(`/repos/${encodeURIComponent(owner)}/${REPO}/actions/workflows/licenses.yml/runs?per_page=1`);
+    const w = r.workflow_runs?.[0];
+    if (!w) { $('run').textContent = ''; return; }
+    const when = new Date(w.updated_at).toLocaleString('nl-NL', {dateStyle:'short', timeStyle:'short'});
+    $('run').textContent = w.status !== 'completed' ? `Bezig met publiceren… (${when})` : w.conclusion === 'success' ? `Laatst gepubliceerd: ${when}` : `Publiceren mislukt (${when}) — kijk in GitHub › Actions`;
+    if (w.status !== 'completed') setTimeout(status, 8000);
+  } catch { $('run').textContent = ''; }
+}
+
+async function save() {
+  $('save').disabled = true; msg('Opslaan…');
+  try {
+    const body = JSON.stringify(data, null, 2) + '\n';
+    const r = await gh(`/repos/${encodeURIComponent(owner)}/${REPO}/contents/${PATH}`, {method:'PUT', body: JSON.stringify({message:'Beheerportaal: licenties bijgewerkt', content: b64(body), sha})});
+    sha = r.content.sha; saved = JSON.stringify(data); render();
+    msg('Opgeslagen. Binnen ongeveer 5 minuten actief op de kastjes.');
+    setTimeout(status, 4000);
+  } catch (e) {
+    msg(e.status === 409 ? 'De lijst is ondertussen ergens anders gewijzigd. Klik Vernieuwen en doe je wijziging opnieuw.' : 'Opslaan lukte niet. Probeer het opnieuw.', true);
+    $('save').disabled = false;
+  }
+}
+
+$('go').addEventListener('click', () => { tok = $('tok').value.trim(); owner = $('own').value.trim(); if (!tok) return msg('Vul je sleutel in.', true); store.set('lumen_tok', tok); store.set('lumen_own', owner); $('tok').value = ''; load(); });
+$('logout').addEventListener('click', () => { store.set('lumen_tok',''); tok=''; data=null; $('app').classList.add('hide'); $('login').classList.remove('hide'); msg('Uitgelogd. De sleutel is uit deze browser verwijderd.'); });
+$('reload').addEventListener('click', load);
+$('undo').addEventListener('click', () => { data = JSON.parse(saved); render(); msg(''); });
+$('save').addEventListener('click', save);
+$('q').addEventListener('input', render);
+$('enforce').addEventListener('change', e => {
+  if (e.target.checked && !document.getElementById('sw').dataset.ok) {
+    const act = data.licenses.filter(l => state(l)[1] !== 'off').length;
+    msg(`Let op: na Opslaan werken alleen nog de ${act} geactiveerde kastjes. Klik nog een keer om te bevestigen.`, true);
+    e.target.checked = false; document.getElementById('sw').dataset.ok = '1'; return;
+  }
+  data.enforce = e.target.checked; delete document.getElementById('sw').dataset.ok; render();
+});
+$('trial').addEventListener('change', e => { data.trialHours = Math.max(0, Math.min(720, parseInt(e.target.value || '0', 10) || 0)); render(); });
+$('contact').addEventListener('change', e => { data.contact = e.target.value.trim().slice(0,120); render(); });
+$('add').addEventListener('click', () => {
+  const code = pretty($('ncode').value), n = norm(code);
+  if (!/^LMN[A-Z0-9]{8}$/.test(n)) return msg('Dit lijkt geen apparaatnummer. Het ziet eruit als LMN-7K3Q-92XA.', true);
+  if (data.licenses.some(l => norm(l.code) === n)) return msg('Dit kastje staat al in de lijst. Verleng het daar.', true);
+  const plan = $('nplan').value;
+  data.licenses.unshift({code, name: $('nname').value.trim().slice(0,80), plan, until: plan === 'trial' ? addDays(7) : plan === 'year' ? addYear() : '', active: true, created: iso(new Date())});
+  $('ncode').value = ''; $('nname').value = ''; render(); msg(`${code} toegevoegd. Klik Opslaan om te activeren.`, true);
+});
+$('rows').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const l = data.licenses[+b.dataset.i]; if (!l) return;
+  if (b.dataset.a === 'year') { l.until = addYear(l.plan === 'unlimited' ? '' : l.until); l.plan = 'year'; l.active = true; }
+  if (b.dataset.a === 'unl') { l.plan = 'unlimited'; l.until = ''; l.active = true; }
+  if (b.dataset.a === 'tog') l.active = l.active === false;
+  if (b.dataset.a === 'del') { if (b.dataset.sure) data.licenses.splice(+b.dataset.i, 1); else { b.dataset.sure = '1'; b.textContent = 'Zeker?'; return; } }
+  render();
+});
+
+tok = store.get('lumen_tok'); owner = store.get('lumen_own') || 'blackjy-1993';
+$('own').value = owner;
+if (tok) load(); else $('login').classList.remove('hide');
+}
+</script>
+</body>
+</html>
